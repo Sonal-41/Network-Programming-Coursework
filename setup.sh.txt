@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -e
+
+
+# Run as normal user; the script will prompt for sudo when needed.
+
+
+echo "[+] Updating & installing packages (may ask for sudo)"
+sudo apt-get update -y || sudo yum makecache || true
+
+
+# Install common packages (works on Debian/Ubuntu/CentOS with fallback)
+PKGS=(python3 python3-pip tmux tcpdump nmap hping3 netcat-openbsd tshark)
+for p in "${PKGS[@]}"; do
+if ! command -v "$p" >/dev/null 2>&1; then
+echo "Installing $p"
+if command -v apt-get >/dev/null 2>&1; then
+sudo apt-get install -y $p || true
+elif command -v yum >/dev/null 2>&1; then
+sudo yum install -y $p || true
+fi
+fi
+done
+
+
+# Install Python deps
+pip3 install --user cryptography
+
+
+# Create folders
+mkdir -p logs
+if [ ! -f logs/Lchat.log ]; then
+touch logs/Lchat.log
+fi
+
+
+# Generate key (32 bytes => AES-256)
+KEYFILE=key.bin
+if [ -f "$KEYFILE" ]; then
+echo "Key $KEYFILE already exists. Keeping it."
+else
+head -c 32 /dev/urandom > "$KEYFILE"
+echo "Generated key -> $KEYFILE"
+fi
+
+
+echo "Setup complete. Files: server.py client.py crypto.py launch.sh simulate_attack.sh scan_traffic.sh monitor_logs.sh"
+
+
+echo "Note: This is for localhost testing only. Do NOT run hping3 against external targets."

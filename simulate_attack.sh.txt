@@ -1,0 +1,37 @@
+#!/bin/bash
+
+TARGET_IP="127.0.0.1"
+TARGET_PORT=5000
+
+echo "[+] Running ethical attack simulation against $TARGET_IP:$TARGET_PORT"
+
+# 1. Send malformed TCP payload using hping3
+sudo hping3 -S -p $TARGET_PORT --flood $TARGET_IP 2>/dev/null &
+
+HPING_PID=$!
+
+sleep 3
+
+# 2. Try sending random bytes to the chat server to test decrypt failure
+python3 - << 'EOF'
+import socket
+import os
+
+ip = "127.0.0.1"
+port = 5000
+
+s = socket.socket()
+try:
+    s.connect((ip, port))
+    s.send(os.urandom(128))  # malicious junk
+    s.close()
+except Exception as e:
+    print(e)
+EOF
+
+sleep 2
+
+echo "[+] Stopping hping3 attack"
+sudo kill $HPING_PID >/dev/null 2>&1
+
+echo "[+] Attack simulation complete!"

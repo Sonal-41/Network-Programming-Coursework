@@ -1,0 +1,29 @@
+#!/bin/bash
+
+LOGFILE="logs/Lchat.log"
+
+echo "[+] Real-time monitoring of $LOGFILE"
+echo "-------------------------------------"
+
+# Alert keywords (case-insensitive)
+ALERT_WORDS=("failed" "attack" "malicious" "decrypt" "error")
+
+# Color codes
+RED="\e[31m"
+YELLOW="\e[33m"
+RESET="\e[0m"
+
+# Tail log file live
+tail -F "$LOGFILE" | while read -r line; do
+
+    # Print normal line
+    echo -e "$line"
+
+    # Check if it contains an alert keyword
+    for word in "${ALERT_WORDS[@]}"; do
+        if echo "$line" | grep -iq "$word"; then
+            echo -e "${RED}[ALERT DETECTED]${RESET} Suspicious entry → ${YELLOW}$line${RESET}"
+        fi
+    done
+
+done

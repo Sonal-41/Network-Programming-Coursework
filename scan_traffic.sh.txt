@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -e
+PCAP=logs/capture.pcap
+PORT=5000
+IFACE=lo
+
+
+echo "[+] Starting tcpdump capture on $IFACE port $PORT -> $PCAP (5s)"
+sudo timeout 5 tcpdump -i $IFACE port $PORT -w $PCAP || true
+
+
+echo "[+] Running nmap service scan on localhost:$PORT"
+nmap -sV -p $PORT 127.0.0.1 | tee logs/nmap_scan.txt
+
+
+if command -v tshark >/dev/null 2>&1; then
+echo "[+] Analyzing pcap with tshark"
+tshark -r $PCAP -V > logs/pcap_read.txt || true
+else
+echo "[i] tshark not found; showing tcpdump -r output"
+tcpdump -n -r $PCAP > logs/pcap_read.txt || true
+fi
+
+
+echo "Capture + analysis stored in logs/"

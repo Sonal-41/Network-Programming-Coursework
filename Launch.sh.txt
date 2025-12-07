@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+set -e
+SESSION=securechat
+PORT=65432
+
+
+# Start tmux session
+if tmux has-session -t $SESSION 2>/dev/null; then
+echo "tmux session $SESSION already running. Attach with: tmux attach -t $SESSION"
+exit 0
+fi
+
+
+# Create session and windows
+TMUX=tmux3
+$TMUX new-session -d -s $SESSION -n server
+$TMUX send-keys -t $SESSION:server "python3 server.py" C-m
+
+
+$TMUX new-window -t $SESSION -n alice
+$TMUX send-keys -t $SESSION:alice "python3 client.py Alice" C-m
+
+
+$TMUX new-window -t $SESSION -n bob
+$TMUX send-keys -t $SESSION:bob "python3 client.py Bob" C-m
+
+
+echo "Launched tmux session '$SESSION' with server + Alice + Bob"
+echo "Attach with: tmux attach -t $SESSION"

@@ -1,0 +1,53 @@
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+from cryptography.hazmat.backends import default_backend
+import os
+
+KEY_FILE = "key.bin"
+
+# -----------------------------
+# Load or create AES-256 key
+# -----------------------------
+if not os.path.exists(KEY_FILE):
+    with open(KEY_FILE, "wb") as f:
+        f.write(os.urandom(32))  # 256-bit key
+
+with open(KEY_FILE, "rb") as f:
+    KEY = f.read()
+
+
+# -----------------------------
+# Encrypt Message (AES-GCM)
+# -----------------------------
+def encrypt_message(message: str) -> bytes:
+    message_bytes = message.encode()
+    iv = os.urandom(12)  # GCM needs 96-bit IV
+
+    cipher = Cipher(
+        algorithms.AES(KEY),
+        modes.GCM(iv),
+        backend=default_backend()
+    ).encryptor()
+
+    ciphertext = cipher.update(message_bytes) + cipher.finalize()
+
+    # Return IV + TAG + CIPHERTEXT
+    return iv + cipher.tag + ciphertext
+
+
+# -----------------------------
+# Decrypt Message (AES-GCM)
+# -----------------------------
+def decrypt_message(data: bytes) -> str:
+    iv = data[:12]
+    tag = data[12:28]
+    ciphertext = data[28:]
+
+    cipher = Cipher(
+        algorithms.AES(KEY),
+        modes.GCM(iv, tag),
+        backend=default_backend()
+    ).decryptor()
+
+    plaintext = cipher.update(ciphertext) + cipher.finalize()
+
+    return plaintext.decode()
